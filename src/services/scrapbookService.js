@@ -122,6 +122,21 @@ export async function deleteReason(id) {
   await deleteDoc(doc(db, 'reasons', id));
 }
 
+export async function updateReason(id, updates) {
+  if (!isFirebaseConfigured) {
+    const list = readLocal(LS_KEYS.reasons, DEFAULT_REASONS);
+    const updated = list.map((r) => (r.id === id ? { ...r, ...updates } : r));
+    writeLocal(LS_KEYS.reasons, updated);
+    return { id, ...updates };
+  }
+  await setDoc(
+    doc(db, 'reasons', id),
+    { ...updates, updatedAt: serverTimestamp() },
+    { merge: true }
+  );
+  return { id, ...updates };
+}
+
 // ==================== MEMORIES (Polaroid) ====================
 export async function fetchMemories() {
   if (!isFirebaseConfigured) {
@@ -170,6 +185,21 @@ export async function deleteMemory(id) {
     return;
   }
   await deleteDoc(doc(db, 'memories', id));
+}
+
+export async function updateMemory(id, updates) {
+  if (!isFirebaseConfigured) {
+    const list = readLocal(LS_KEYS.memories, DEFAULT_MEMORIES);
+    const updated = list.map((m) => (m.id === id ? { ...m, ...updates } : m));
+    writeLocal(LS_KEYS.memories, updated);
+    return { id, ...updates };
+  }
+  await setDoc(
+    doc(db, 'memories', id),
+    { ...updates, updatedAt: serverTimestamp() },
+    { merge: true }
+  );
+  return { id, ...updates };
 }
 
 // ==================== VOUCHERS ====================
@@ -234,6 +264,21 @@ export async function deleteVoucher(id) {
     return;
   }
   await deleteDoc(doc(db, 'vouchers', id));
+}
+
+export async function updateVoucher(id, updates) {
+  if (!isFirebaseConfigured) {
+    const list = readLocal(LS_KEYS.vouchers, DEFAULT_VOUCHERS);
+    const updated = list.map((v) => (v.id === id ? { ...v, ...updates } : v));
+    writeLocal(LS_KEYS.vouchers, updated);
+    return { id, ...updates };
+  }
+  await setDoc(
+    doc(db, 'vouchers', id),
+    { ...updates, updatedAt: serverTimestamp() },
+    { merge: true }
+  );
+  return { id, ...updates };
 }
 
 // ==================== STICKY NOTES ====================

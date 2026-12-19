@@ -6,10 +6,12 @@ import {
   Database,
   Link2,
   Lock,
+  Pencil,
   Plus,
   RotateCcw,
   Save,
   Trash2,
+  X,
   CheckCircle2,
   AlertCircle,
 } from 'lucide-react';
@@ -31,6 +33,9 @@ import {
   resetVoucher,
   saveSettings,
   seedInitialDataToFirebase,
+  updateMemory,
+  updateReason,
+  updateVoucher,
 } from '../services/scrapbookService';
 
 export default function AdminPanel({
@@ -49,6 +54,7 @@ export default function AdminPanel({
   const [statusMsg, setStatusMsg] = useState(null);
 
   // Form Memory
+  const [editingMemoryId, setEditingMemoryId] = useState(null);
   const [memTitle, setMemTitle] = useState('');
   const [memDate, setMemDate] = useState('');
   const [memCategory, setMemCategory] = useState('Jalan-Jalan');
@@ -58,11 +64,13 @@ export default function AdminPanel({
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
 
   // Form Reason
+  const [editingReasonId, setEditingReasonId] = useState(null);
   const [reasonTitle, setReasonTitle] = useState('');
   const [reasonDesc, setReasonDesc] = useState('');
   const [reasonCategory, setReasonCategory] = useState('Hal Manis');
 
   // Form Voucher
+  const [editingVoucherId, setEditingVoucherId] = useState(null);
   const [voucherTitle, setVoucherTitle] = useState('');
   const [voucherDesc, setVoucherDesc] = useState('');
   const [voucherEmoji, setVoucherEmoji] = useState('🎁');
@@ -108,6 +116,7 @@ export default function AdminPanel({
       showToast('err', err.message);
     } finally {
       setUploadingPhoto(false);
+      e.target.value = '';
     }
   };
 
@@ -121,63 +130,150 @@ export default function AdminPanel({
     );
   };
 
+  const handleStartEditMemory = (m) => {
+    setEditingMemoryId(m.id);
+    setMemTitle(m.title || '');
+    setMemDate(m.date || '');
+    setMemCategory(m.category || 'Jalan-Jalan');
+    setMemStory(m.story || '');
+    setMemReasonNote(m.reasonNote || '');
+    setMemImageUrl(m.imageUrl || '');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleCancelEditMemory = () => {
+    setEditingMemoryId(null);
+    setMemTitle('');
+    setMemDate('');
+    setMemCategory('Jalan-Jalan');
+    setMemStory('');
+    setMemReasonNote('');
+    setMemImageUrl('');
+  };
+
+  const handleStartEditReason = (r) => {
+    setEditingReasonId(r.id);
+    setReasonTitle(r.title || '');
+    setReasonDesc(r.description || '');
+    setReasonCategory(r.category || 'Hal Manis');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleCancelEditReason = () => {
+    setEditingReasonId(null);
+    setReasonTitle('');
+    setReasonDesc('');
+    setReasonCategory('Hal Manis');
+  };
+
+  const handleStartEditVoucher = (v) => {
+    setEditingVoucherId(v.id);
+    setVoucherTitle(v.title || '');
+    setVoucherDesc(v.description || '');
+    setVoucherEmoji(v.emoji || '🎁');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleCancelEditVoucher = () => {
+    setEditingVoucherId(null);
+    setVoucherTitle('');
+    setVoucherDesc('');
+    setVoucherEmoji('🎁');
+  };
+
   const handleAddMemory = async (e) => {
     e.preventDefault();
     if (!memTitle.trim() || !memImageUrl.trim()) {
       showToast('err', 'Judul dan Foto (Cloudinary / Link) wajib diisi.');
       return;
     }
-    const tapeOptions = ['bg-blush', 'bg-peach', 'bg-sage', 'bg-lavender'];
-    await addMemory({
-      title: memTitle.trim(),
-      date: memDate.trim() || 'Momen Spesial',
-      category: memCategory,
-      story: memStory.trim() || 'Momen indah kita berdua.',
-      reasonNote: memReasonNote.trim(),
-      imageUrl: convertGoogleDriveLink(memImageUrl),
-      tilt: Number(((Math.random() - 0.5) * 5).toFixed(1)),
-      tapeColor: tapeOptions[Math.floor(Math.random() * tapeOptions.length)],
-    });
-    setMemTitle('');
-    setMemDate('');
-    setMemStory('');
-    setMemReasonNote('');
-    setMemImageUrl('');
-    await onReload();
-    showToast('ok', 'Polaroid baru berhasil ditambahkan!');
+    try {
+      const payload = {
+        title: memTitle.trim(),
+        date: memDate.trim() || 'Momen Spesial',
+        category: memCategory,
+        story: memStory.trim() || 'Momen indah kita berdua.',
+        reasonNote: memReasonNote.trim(),
+        imageUrl: convertGoogleDriveLink(memImageUrl),
+      };
+      if (editingMemoryId) {
+        await updateMemory(editingMemoryId, payload);
+        handleCancelEditMemory();
+        await onReload();
+        showToast('ok', 'Foto & cerita Polaroid berhasil diperbarui!');
+      } else {
+        const tapeOptions = ['bg-blush', 'bg-peach', 'bg-sage', 'bg-lavender'];
+        await addMemory({
+          ...payload,
+          tilt: Number(((Math.random() - 0.5) * 5).toFixed(1)),
+          tapeColor: tapeOptions[Math.floor(Math.random() * tapeOptions.length)],
+        });
+        handleCancelEditMemory();
+        await onReload();
+        showToast('ok', 'Polaroid baru berhasil ditambahkan!');
+      }
+    } catch (err) {
+      showToast('err', err.message || 'Gagal menyimpan perubahan.');
+    }
   };
 
   const handleAddReason = async (e) => {
     e.preventDefault();
     if (!reasonTitle.trim() || !reasonDesc.trim()) return;
-    const tapeOptions = ['bg-blush', 'bg-peach', 'bg-sage', 'bg-lavender'];
-    await addReason({
-      title: reasonTitle.trim(),
-      description: reasonDesc.trim(),
-      category: reasonCategory,
-      isFavorited: false,
-      order: reasons.length + 1,
-      tapeColor: tapeOptions[Math.floor(Math.random() * tapeOptions.length)],
-    });
-    setReasonTitle('');
-    setReasonDesc('');
-    await onReload();
-    showToast('ok', 'Alasan baru berhasil ditambahkan!');
+    try {
+      const payload = {
+        title: reasonTitle.trim(),
+        description: reasonDesc.trim(),
+        category: reasonCategory,
+      };
+      if (editingReasonId) {
+        await updateReason(editingReasonId, payload);
+        handleCancelEditReason();
+        await onReload();
+        showToast('ok', 'Alasan berhasil diperbarui!');
+      } else {
+        const tapeOptions = ['bg-blush', 'bg-peach', 'bg-sage', 'bg-lavender'];
+        await addReason({
+          ...payload,
+          isFavorited: false,
+          order: reasons.length + 1,
+          tapeColor: tapeOptions[Math.floor(Math.random() * tapeOptions.length)],
+        });
+        handleCancelEditReason();
+        await onReload();
+        showToast('ok', 'Alasan baru berhasil ditambahkan!');
+      }
+    } catch (err) {
+      showToast('err', err.message || 'Gagal menyimpan perubahan.');
+    }
   };
 
   const handleAddVoucher = async (e) => {
     e.preventDefault();
     if (!voucherTitle.trim()) return;
-    await addVoucher({
-      title: voucherTitle.trim(),
-      description: voucherDesc.trim() || 'Klaim kapan aja kamu mau ya!',
-      emoji: voucherEmoji || '🎁',
-      color: 'bg-blush/40 border-roseSoft',
-    });
-    setVoucherTitle('');
-    setVoucherDesc('');
-    await onReload();
-    showToast('ok', 'Voucher baru berhasil ditambahkan!');
+    try {
+      const payload = {
+        title: voucherTitle.trim(),
+        description: voucherDesc.trim() || 'Klaim kapan aja kamu mau ya!',
+        emoji: voucherEmoji || '🎁',
+      };
+      if (editingVoucherId) {
+        await updateVoucher(editingVoucherId, payload);
+        handleCancelEditVoucher();
+        await onReload();
+        showToast('ok', 'Voucher berhasil diperbarui!');
+      } else {
+        await addVoucher({
+          ...payload,
+          color: 'bg-blush/40 border-roseSoft',
+        });
+        handleCancelEditVoucher();
+        await onReload();
+        showToast('ok', 'Voucher baru berhasil ditambahkan!');
+      }
+    } catch (err) {
+      showToast('err', err.message || 'Gagal menyimpan perubahan.');
+    }
   };
 
   const handleSaveSettings = async (e) => {
@@ -349,11 +445,27 @@ export default function AdminPanel({
         <div className="mt-6 grid gap-6 lg:grid-cols-2">
           <form
             onSubmit={handleAddMemory}
-            className="space-y-3 rounded-3xl border border-blush/60 bg-white p-6 shadow-note"
+            className={`space-y-3 rounded-3xl border bg-white p-6 shadow-note transition ${
+              editingMemoryId
+                ? 'border-amber-300 ring-2 ring-amber-200/60'
+                : 'border-blush/60'
+            }`}
           >
-            <h2 className="font-hand text-2xl font-bold text-cocoa">
-              + Tambah Foto Polaroid Baru
-            </h2>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-hand text-2xl font-bold text-cocoa">
+                {editingMemoryId ? '✏️ Edit Foto Polaroid' : '+ Tambah Foto Polaroid Baru'}
+              </h2>
+              {editingMemoryId && (
+                <button
+                  type="button"
+                  onClick={handleCancelEditMemory}
+                  className="inline-flex items-center gap-1 rounded-full bg-stone-100 px-3 py-1 text-[11px] font-bold text-cocoaLight hover:bg-stone-200"
+                >
+                  <X className="h-3.5 w-3.5" />
+                  Batal
+                </button>
+              )}
+            </div>
 
             {/* Upload ke Cloudinary */}
             <div className="rounded-2xl border-2 border-dashed border-roseSoft/60 bg-cream p-4">
@@ -362,7 +474,9 @@ export default function AdminPanel({
                 <span className="text-xs font-bold text-cocoa">
                   {uploadingPhoto
                     ? 'Mengunggah ke Cloudinary...'
-                    : 'Upload Foto Langsung ke Cloudinary'}
+                    : editingMemoryId
+                      ? 'Ganti Foto via Cloudinary'
+                      : 'Upload Foto Langsung ke Cloudinary'}
                 </span>
                 <span className="text-[11px] text-cocoaLight">
                   Pilih foto dari HP/laptop (hasil download dari Google Drive)
@@ -456,10 +570,23 @@ export default function AdminPanel({
 
             <button
               type="submit"
-              className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-rose-400 py-2.5 text-xs font-bold text-white shadow hover:bg-rose-500"
+              className={`inline-flex w-full items-center justify-center gap-1.5 rounded-full py-2.5 text-xs font-bold text-white shadow ${
+                editingMemoryId
+                  ? 'bg-amber-500 hover:bg-amber-600'
+                  : 'bg-rose-400 hover:bg-rose-500'
+              }`}
             >
-              <Plus className="h-4 w-4" />
-              Simpan Polaroid
+              {editingMemoryId ? (
+                <>
+                  <Save className="h-4 w-4" />
+                  Simpan Perubahan
+                </>
+              ) : (
+                <>
+                  <Plus className="h-4 w-4" />
+                  Simpan Polaroid
+                </>
+              )}
             </button>
           </form>
 
@@ -467,33 +594,69 @@ export default function AdminPanel({
           <div className="space-y-3 rounded-3xl border border-blush/60 bg-white p-6 shadow-note">
             <h2 className="font-hand text-2xl font-bold text-cocoa">Daftar Foto Saat Ini</h2>
             <div className="max-h-[540px] space-y-3 overflow-y-auto pr-1">
-              {memories.map((m) => (
-                <div
-                  key={m.id}
-                  className="flex items-center gap-3 rounded-2xl border border-stone-100 bg-cream p-2.5"
-                >
-                  <img
-                    src={m.imageUrl}
-                    alt={m.title}
-                    className="h-14 w-14 rounded-lg object-cover"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-xs font-bold text-cocoa">{m.title}</p>
-                    <p className="text-[11px] text-cocoaLight">
-                      {m.date} · {m.category}
-                    </p>
-                  </div>
-                  <button
-                    onClick={async () => {
-                      await deleteMemory(m.id);
-                      await onReload();
-                    }}
-                    className="rounded-full p-2 text-rose-400 hover:bg-rose-100"
+              {memories.map((m) => {
+                const isCloudinary = m.imageUrl?.includes('res.cloudinary.com');
+                const isPlaceholder = m.imageUrl?.startsWith('data:image/svg');
+                return (
+                  <div
+                    key={m.id}
+                    className={`flex items-center gap-3 rounded-2xl border p-2.5 transition ${
+                      editingMemoryId === m.id
+                        ? 'border-amber-300 bg-amber-50/70'
+                        : 'border-stone-100 bg-cream'
+                    }`}
                   >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
-              ))}
+                    <img
+                      src={m.imageUrl}
+                      alt={m.title}
+                      className="h-14 w-14 rounded-lg object-cover"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-xs font-bold text-cocoa">{m.title}</p>
+                      <p className="text-[11px] text-cocoaLight">
+                        {m.date} · {m.category}
+                      </p>
+                      <span
+                        className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                          isCloudinary
+                            ? 'bg-emerald-100 text-emerald-700'
+                            : isPlaceholder
+                              ? 'bg-stone-200 text-stone-600'
+                              : 'bg-sky-100 text-sky-700'
+                        }`}
+                      >
+                        {isCloudinary
+                          ? 'Cloudinary ✓'
+                          : isPlaceholder
+                            ? 'Contoh'
+                            : 'Link Eksternal'}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => handleStartEditMemory(m)}
+                        className="rounded-full p-2 text-amber-600 hover:bg-amber-100"
+                        title="Edit foto & cerita"
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await deleteMemory(m.id);
+                          if (editingMemoryId === m.id) handleCancelEditMemory();
+                          await onReload();
+                        }}
+                        className="rounded-full p-2 text-rose-400 hover:bg-rose-100"
+                        title="Hapus foto"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>
@@ -504,9 +667,27 @@ export default function AdminPanel({
         <div className="mt-6 grid gap-6 lg:grid-cols-2">
           <form
             onSubmit={handleAddReason}
-            className="space-y-3 rounded-3xl border border-blush/60 bg-white p-6 shadow-note"
+            className={`space-y-3 rounded-3xl border bg-white p-6 shadow-note transition ${
+              editingReasonId
+                ? 'border-amber-300 ring-2 ring-amber-200/60'
+                : 'border-blush/60'
+            }`}
           >
-            <h2 className="font-hand text-2xl font-bold text-cocoa">+ Tambah Alasan Baru</h2>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-hand text-2xl font-bold text-cocoa">
+                {editingReasonId ? '✏️ Edit Alasan' : '+ Tambah Alasan Baru'}
+              </h2>
+              {editingReasonId && (
+                <button
+                  type="button"
+                  onClick={handleCancelEditReason}
+                  className="inline-flex items-center gap-1 rounded-full bg-stone-100 px-3 py-1 text-[11px] font-bold text-cocoaLight hover:bg-stone-200"
+                >
+                  <X className="h-3.5 w-3.5" />
+                  Batal
+                </button>
+              )}
+            </div>
             <input
               type="text"
               value={reasonTitle}
@@ -532,10 +713,23 @@ export default function AdminPanel({
             />
             <button
               type="submit"
-              className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-rose-400 py-2.5 text-xs font-bold text-white"
+              className={`inline-flex w-full items-center justify-center gap-1.5 rounded-full py-2.5 text-xs font-bold text-white ${
+                editingReasonId
+                  ? 'bg-amber-500 hover:bg-amber-600'
+                  : 'bg-rose-400 hover:bg-rose-500'
+              }`}
             >
-              <Plus className="h-4 w-4" />
-              Simpan Alasan
+              {editingReasonId ? (
+                <>
+                  <Save className="h-4 w-4" />
+                  Simpan Perubahan
+                </>
+              ) : (
+                <>
+                  <Plus className="h-4 w-4" />
+                  Simpan Alasan
+                </>
+              )}
             </button>
           </form>
 
@@ -544,21 +738,38 @@ export default function AdminPanel({
             {reasons.map((r) => (
               <div
                 key={r.id}
-                className="flex items-start justify-between gap-2 rounded-2xl bg-cream p-3"
+                className={`flex items-start justify-between gap-2 rounded-2xl border p-3 transition ${
+                  editingReasonId === r.id
+                    ? 'border-amber-300 bg-amber-50/70'
+                    : 'border-transparent bg-cream'
+                }`}
               >
                 <div>
                   <p className="text-xs font-bold text-cocoa">{r.title}</p>
                   <p className="text-[11px] text-cocoaLight">{r.category}</p>
                 </div>
-                <button
-                  onClick={async () => {
-                    await deleteReason(r.id);
-                    await onReload();
-                  }}
-                  className="rounded-full p-1.5 text-rose-400 hover:bg-rose-100"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => handleStartEditReason(r)}
+                    className="rounded-full p-1.5 text-amber-600 hover:bg-amber-100"
+                    title="Edit alasan"
+                  >
+                    <Pencil className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await deleteReason(r.id);
+                      if (editingReasonId === r.id) handleCancelEditReason();
+                      await onReload();
+                    }}
+                    className="rounded-full p-1.5 text-rose-400 hover:bg-rose-100"
+                    title="Hapus alasan"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
             ))}
           </div>
@@ -570,9 +781,27 @@ export default function AdminPanel({
         <div className="mt-6 grid gap-6 lg:grid-cols-2">
           <form
             onSubmit={handleAddVoucher}
-            className="space-y-3 rounded-3xl border border-blush/60 bg-white p-6 shadow-note"
+            className={`space-y-3 rounded-3xl border bg-white p-6 shadow-note transition ${
+              editingVoucherId
+                ? 'border-amber-300 ring-2 ring-amber-200/60'
+                : 'border-blush/60'
+            }`}
           >
-            <h2 className="font-hand text-2xl font-bold text-cocoa">+ Tambah Voucher Kencan</h2>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-hand text-2xl font-bold text-cocoa">
+                {editingVoucherId ? '✏️ Edit Voucher Kencan' : '+ Tambah Voucher Kencan'}
+              </h2>
+              {editingVoucherId && (
+                <button
+                  type="button"
+                  onClick={handleCancelEditVoucher}
+                  className="inline-flex items-center gap-1 rounded-full bg-stone-100 px-3 py-1 text-[11px] font-bold text-cocoaLight hover:bg-stone-200"
+                >
+                  <X className="h-3.5 w-3.5" />
+                  Batal
+                </button>
+              )}
+            </div>
             <div className="flex gap-2">
               <input
                 type="text"
@@ -597,9 +826,23 @@ export default function AdminPanel({
             />
             <button
               type="submit"
-              className="w-full rounded-full bg-rose-400 py-2.5 text-xs font-bold text-white"
+              className={`inline-flex w-full items-center justify-center gap-1.5 rounded-full py-2.5 text-xs font-bold text-white ${
+                editingVoucherId
+                  ? 'bg-amber-500 hover:bg-amber-600'
+                  : 'bg-rose-400 hover:bg-rose-500'
+              }`}
             >
-              Simpan Voucher
+              {editingVoucherId ? (
+                <>
+                  <Save className="h-4 w-4" />
+                  Simpan Perubahan
+                </>
+              ) : (
+                <>
+                  <Plus className="h-4 w-4" />
+                  Simpan Voucher
+                </>
+              )}
             </button>
           </form>
 
@@ -608,7 +851,11 @@ export default function AdminPanel({
             {vouchers.map((v) => (
               <div
                 key={v.id}
-                className="flex items-center justify-between gap-2 rounded-2xl bg-cream p-3"
+                className={`flex items-center justify-between gap-2 rounded-2xl border p-3 transition ${
+                  editingVoucherId === v.id
+                    ? 'border-amber-300 bg-amber-50/70'
+                    : 'border-transparent bg-cream'
+                }`}
               >
                 <div>
                   <p className="text-xs font-bold text-cocoa">
@@ -621,6 +868,7 @@ export default function AdminPanel({
                 <div className="flex items-center gap-1">
                   {v.isClaimed && (
                     <button
+                      type="button"
                       onClick={async () => {
                         await resetVoucher(v.id);
                         await onReload();
@@ -632,11 +880,22 @@ export default function AdminPanel({
                     </button>
                   )}
                   <button
+                    type="button"
+                    onClick={() => handleStartEditVoucher(v)}
+                    className="rounded-full p-1.5 text-amber-600 hover:bg-amber-100"
+                    title="Edit voucher"
+                  >
+                    <Pencil className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
                     onClick={async () => {
                       await deleteVoucher(v.id);
+                      if (editingVoucherId === v.id) handleCancelEditVoucher();
                       await onReload();
                     }}
                     className="rounded-full p-1.5 text-rose-400 hover:bg-rose-100"
+                    title="Hapus voucher"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
