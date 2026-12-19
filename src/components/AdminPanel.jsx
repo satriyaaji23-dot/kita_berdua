@@ -1,0 +1,741 @@
+import { useState } from 'react';
+import { motion } from 'framer-motion';
+import {
+  ArrowLeft,
+  CloudUpload,
+  Database,
+  Link2,
+  Lock,
+  Plus,
+  RotateCcw,
+  Save,
+  Trash2,
+  CheckCircle2,
+  AlertCircle,
+} from 'lucide-react';
+import { SCRAPBOOK_CONFIG } from '../config/scrapbookConfig';
+import { isFirebaseConfigured } from '../services/firebase';
+import {
+  convertGoogleDriveLink,
+  isCloudinaryConfigured,
+  uploadImageToCloudinary,
+} from '../services/cloudinary';
+import {
+  addMemory,
+  addReason,
+  addVoucher,
+  deleteMemory,
+  deleteNote,
+  deleteReason,
+  deleteVoucher,
+  resetVoucher,
+  saveSettings,
+  seedInitialDataToFirebase,
+} from '../services/scrapbookService';
+
+export default function AdminPanel({
+  reasons,
+  memories,
+  vouchers,
+  notes,
+  settings,
+  onReload,
+  onExit,
+}) {
+  const [unlocked, setUnlocked] = useState(false);
+  const [pinInput, setPinInput] = useState('');
+  const [pinError, setPinError] = useState('');
+  const [tab, setTab] = useState('memories'); // memories | reasons | vouchers | settings | notes
+  const [statusMsg, setStatusMsg] = useState(null);
+
+  // Form Memory
+  const [memTitle, setMemTitle] = useState('');
+  const [memDate, setMemDate] = useState('');
+  const [memCategory, setMemCategory] = useState('Jalan-Jalan');
+  const [memStory, setMemStory] = useState('');
+  const [memReasonNote, setMemReasonNote] = useState('');
+  const [memImageUrl, setMemImageUrl] = useState('');
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+
+  // Form Reason
+  const [reasonTitle, setReasonTitle] = useState('');
+  const [reasonDesc, setReasonDesc] = useState('');
+  const [reasonCategory, setReasonCategory] = useState('Hal Manis');
+
+  // Form Voucher
+  const [voucherTitle, setVoucherTitle] = useState('');
+  const [voucherDesc, setVoucherDesc] = useState('');
+  const [voucherEmoji, setVoucherEmoji] = useState('🎁');
+
+  // Form Settings
+  const [annivInput, setAnnivInput] = useState(
+    (settings?.anniversaryDate || SCRAPBOOK_CONFIG.anniversaryDate).slice(0, 10)
+  );
+  const [letterGreeting, setLetterGreeting] = useState(
+    settings?.letter?.greeting || SCRAPBOOK_CONFIG.defaultLetter.greeting
+  );
+  const [letterBody, setLetterBody] = useState(
+    (settings?.letter?.paragraphs || SCRAPBOOK_CONFIG.defaultLetter.paragraphs).join('\n\n')
+  );
+  const [letterSignature, setLetterSignature] = useState(
+    settings?.letter?.signature || SCRAPBOOK_CONFIG.defaultLetter.signature
+  );
+
+  const showToast = (type, text) => {
+    setStatusMsg({ type, text });
+    setTimeout(() => setStatusMsg(null), 4500);
+  };
+
+  const handlePinSubmit = (e) => {
+    e.preventDefault();
+    if (pinInput.trim() === String(SCRAPBOOK_CONFIG.adminPin)) {
+      setUnlocked(true);
+      setPinError('');
+    } else {
+      setPinError('PIN salah. Default PIN adalah 2707 (atau cek VITE_ADMIN_PIN di .env).');
+    }
+  };
+
+  const handlePhotoUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingPhoto(true);
+    try {
+      const url = await uploadImageToCloudinary(file);
+      setMemImageUrl(url);
+      showToast('ok', 'Foto berhasil diunggah ke Cloudinary!');
+    } catch (err) {
+      showToast('err', err.message);
+    } finally {
+      setUploadingPhoto(false);
+    }
+  };
+
+  const handleConvertDrive = () => {
+    if (!memImageUrl.trim()) return;
+    const converted = convertGoogleDriveLink(memImageUrl);
+    setMemImageUrl(converted);
+    showToast(
+      'ok',
+      'Link Google Drive dikonversi! Pastikan izin file di Drive sudah "Siapa saja yang memiliki link".'
+    );
+  };
+
+  const handleAddMemory = async (e) => {
+    e.preventDefault();
+    if (!memTitle.trim() || !memImageUrl.trim()) {
+      showToast('err', 'Judul dan Foto (Cloudinary / Link) wajib diisi.');
+      return;
+    }
+    const tapeOptions = ['bg-blush', 'bg-peach', 'bg-sage', 'bg-lavender'];
+    await addMemory({
+      title: memTitle.trim(),
+      date: memDate.trim() || 'Momen Spesial',
+      category: memCategory,
+      story: memStory.trim() || 'Momen indah kita berdua.',
+      reasonNote: memReasonNote.trim(),
+      imageUrl: convertGoogleDriveLink(memImageUrl),
+      tilt: Number(((Math.random() - 0.5) * 5).toFixed(1)),
+      tapeColor: tapeOptions[Math.floor(Math.random() * tapeOptions.length)],
+    });
+    setMemTitle('');
+    setMemDate('');
+    setMemStory('');
+    setMemReasonNote('');
+    setMemImageUrl('');
+    await onReload();
+    showToast('ok', 'Polaroid baru berhasil ditambahkan!');
+  };
+
+  const handleAddReason = async (e) => {
+    e.preventDefault();
+    if (!reasonTitle.trim() || !reasonDesc.trim()) return;
+    const tapeOptions = ['bg-blush', 'bg-peach', 'bg-sage', 'bg-lavender'];
+    await addReason({
+      title: reasonTitle.trim(),
+      description: reasonDesc.trim(),
+      category: reasonCategory,
+      isFavorited: false,
+      order: reasons.length + 1,
+      tapeColor: tapeOptions[Math.floor(Math.random() * tapeOptions.length)],
+    });
+    setReasonTitle('');
+    setReasonDesc('');
+    await onReload();
+    showToast('ok', 'Alasan baru berhasil ditambahkan!');
+  };
+
+  const handleAddVoucher = async (e) => {
+    e.preventDefault();
+    if (!voucherTitle.trim()) return;
+    await addVoucher({
+      title: voucherTitle.trim(),
+      description: voucherDesc.trim() || 'Klaim kapan aja kamu mau ya!',
+      emoji: voucherEmoji || '🎁',
+      color: 'bg-blush/40 border-roseSoft',
+    });
+    setVoucherTitle('');
+    setVoucherDesc('');
+    await onReload();
+    showToast('ok', 'Voucher baru berhasil ditambahkan!');
+  };
+
+  const handleSaveSettings = async (e) => {
+    e.preventDefault();
+    await saveSettings({
+      anniversaryDate: `${annivInput}T00:00:00`,
+      letter: {
+        greeting: letterGreeting,
+        paragraphs: letterBody
+          .split(/\n\s*\n/)
+          .map((s) => s.trim())
+          .filter(Boolean),
+        closing: 'Selalu sayang kamu,',
+        signature: letterSignature,
+      },
+    });
+    await onReload();
+    showToast('ok', 'Pengaturan tanggal jadian & surat berhasil disimpan!');
+  };
+
+  const handleSeed = async () => {
+    try {
+      await seedInitialDataToFirebase();
+      await onReload();
+      showToast('ok', 'Data awal berhasil dikirim ke Firebase Firestore!');
+    } catch (err) {
+      showToast('err', err.message);
+    }
+  };
+
+  if (!unlocked) {
+    return (
+      <div className="relative z-10 flex min-h-screen items-center justify-center px-4">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="w-full max-w-sm rounded-3xl border-2 border-blush bg-white p-7 text-center shadow-polaroid"
+        >
+          <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-blush/40 text-rose-500">
+            <Lock className="h-6 w-6" />
+          </div>
+          <h1 className="font-hand text-3xl font-bold text-cocoa">Halaman Admin Rahasia</h1>
+          <p className="mt-1 text-xs text-cocoaLight">
+            Masukkan PIN untuk menambah foto Polaroid, alasan, dan voucher.
+          </p>
+
+          <form onSubmit={handlePinSubmit} className="mt-5 space-y-3">
+            <input
+              type="password"
+              value={pinInput}
+              onChange={(e) => setPinInput(e.target.value)}
+              placeholder="Masukkan PIN (default: 2707)"
+              className="w-full rounded-xl border border-blush bg-cream px-4 py-2.5 text-center text-sm font-bold tracking-widest focus:border-roseSoft focus:outline-none"
+            />
+            {pinError && <p className="text-xs font-semibold text-rose-500">{pinError}</p>}
+            <button
+              type="submit"
+              className="w-full rounded-full bg-cocoa py-2.5 text-xs font-bold text-cream hover:bg-rose-500"
+            >
+              Masuk Admin
+            </button>
+          </form>
+
+          <button
+            onClick={onExit}
+            className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-cocoaLight hover:text-cocoa"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Kembali ke Scrapbook
+          </button>
+        </motion.div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative z-10 mx-auto min-h-screen max-w-5xl px-4 py-8">
+      {/* Header Admin */}
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-blush bg-white/95 p-5 shadow-note">
+        <div>
+          <h1 className="font-hand text-3xl font-bold text-cocoa">
+            Dashboard Scrapbook Dinda 🛠️
+          </h1>
+          <div className="mt-1 flex flex-wrap gap-2 text-[11px] font-bold">
+            <span
+              className={`rounded-full px-2.5 py-0.5 ${
+                isFirebaseConfigured
+                  ? 'bg-emerald-100 text-emerald-700'
+                  : 'bg-amber-100 text-amber-800'
+              }`}
+            >
+              Firebase: {isFirebaseConfigured ? 'Terhubung (Live)' : 'Mode Demo (LocalStorage)'}
+            </span>
+            <span
+              className={`rounded-full px-2.5 py-0.5 ${
+                isCloudinaryConfigured
+                  ? 'bg-emerald-100 text-emerald-700'
+                  : 'bg-amber-100 text-amber-800'
+              }`}
+            >
+              Cloudinary: {isCloudinaryConfigured ? 'Siap Upload' : 'Belum diisi di .env'}
+            </span>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {isFirebaseConfigured && (
+            <button
+              onClick={handleSeed}
+              className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-700 hover:bg-emerald-100"
+            >
+              <Database className="h-3.5 w-3.5" />
+              Isi Data Awal ke Firestore
+            </button>
+          )}
+          <button
+            onClick={onExit}
+            className="inline-flex items-center gap-1.5 rounded-full bg-cocoa px-4 py-2 text-xs font-bold text-cream hover:bg-rose-500"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Lihat Scrapbook
+          </button>
+        </div>
+      </div>
+
+      {/* Toast Status */}
+      {statusMsg && (
+        <div
+          className={`mt-4 flex items-center gap-2 rounded-2xl px-4 py-3 text-xs font-bold ${
+            statusMsg.type === 'ok'
+              ? 'bg-emerald-100 text-emerald-800'
+              : 'bg-rose-100 text-rose-700'
+          }`}
+        >
+          {statusMsg.type === 'ok' ? (
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
+          ) : (
+            <AlertCircle className="h-4 w-4 shrink-0" />
+          )}
+          {statusMsg.text}
+        </div>
+      )}
+
+      {/* Navigasi Tab */}
+      <div className="mt-6 flex flex-wrap gap-2">
+        {[
+          { id: 'memories', label: `Foto Polaroid (${memories.length})` },
+          { id: 'reasons', label: `Alasan (${reasons.length})` },
+          { id: 'vouchers', label: `Voucher (${vouchers.length})` },
+          { id: 'notes', label: `Sticky Notes (${notes.length})` },
+          { id: 'settings', label: 'Surat & Tanggal' },
+        ].map((t) => (
+          <button
+            key={t.id}
+            onClick={() => setTab(t.id)}
+            className={`rounded-full px-4 py-2 text-xs font-bold transition ${
+              tab === t.id
+                ? 'bg-rose-400 text-white shadow'
+                : 'bg-white text-cocoaLight hover:bg-blush/30'
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {/* TAB 1: MEMORIES / POLAROID */}
+      {tab === 'memories' && (
+        <div className="mt-6 grid gap-6 lg:grid-cols-2">
+          <form
+            onSubmit={handleAddMemory}
+            className="space-y-3 rounded-3xl border border-blush/60 bg-white p-6 shadow-note"
+          >
+            <h2 className="font-hand text-2xl font-bold text-cocoa">
+              + Tambah Foto Polaroid Baru
+            </h2>
+
+            {/* Upload ke Cloudinary */}
+            <div className="rounded-2xl border-2 border-dashed border-roseSoft/60 bg-cream p-4">
+              <label className="flex cursor-pointer flex-col items-center gap-1.5 text-center">
+                <CloudUpload className="h-6 w-6 text-rose-400" />
+                <span className="text-xs font-bold text-cocoa">
+                  {uploadingPhoto
+                    ? 'Mengunggah ke Cloudinary...'
+                    : 'Upload Foto Langsung ke Cloudinary'}
+                </span>
+                <span className="text-[11px] text-cocoaLight">
+                  Pilih foto dari HP/laptop (hasil download dari Google Drive)
+                </span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handlePhotoUpload}
+                  disabled={uploadingPhoto}
+                  className="hidden"
+                />
+              </label>
+            </div>
+
+            {/* Atau tempel URL Cloudinary / Google Drive */}
+            <div>
+              <label className="text-xs font-bold text-cocoaLight">
+                URL Foto (otomatis terisi setelah upload, atau tempel link Google Drive):
+              </label>
+              <div className="mt-1 flex gap-2">
+                <input
+                  type="text"
+                  value={memImageUrl}
+                  onChange={(e) => setMemImageUrl(e.target.value)}
+                  placeholder="https://res.cloudinary.com/... atau link Google Drive"
+                  className="flex-1 rounded-xl border border-blush bg-cream px-3 py-2 text-xs focus:border-roseSoft focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={handleConvertDrive}
+                  className="inline-flex items-center gap-1 rounded-xl bg-amber-100 px-3 py-2 text-[11px] font-bold text-cocoa hover:bg-amber-200"
+                  title="Ubah link Google Drive jadi link gambar"
+                >
+                  <Link2 className="h-3.5 w-3.5" />
+                  Drive
+                </button>
+              </div>
+            </div>
+
+            {memImageUrl && (
+              <img
+                src={memImageUrl}
+                alt="Preview"
+                className="h-40 w-full rounded-xl object-cover border border-stone-200"
+              />
+            )}
+
+            <div className="grid grid-cols-2 gap-3">
+              <input
+                type="text"
+                value={memTitle}
+                onChange={(e) => setMemTitle(e.target.value)}
+                placeholder="Judul momen (misal: Ngedate di Kafe)"
+                className="rounded-xl border border-blush bg-cream px-3 py-2 text-xs focus:outline-none"
+              />
+              <input
+                type="text"
+                value={memDate}
+                onChange={(e) => setMemDate(e.target.value)}
+                placeholder="Tanggal (misal: 14 Mei 2022)"
+                className="rounded-xl border border-blush bg-cream px-3 py-2 text-xs focus:outline-none"
+              />
+            </div>
+
+            <select
+              value={memCategory}
+              onChange={(e) => setMemCategory(e.target.value)}
+              className="w-full rounded-xl border border-blush bg-cream px-3 py-2 text-xs font-semibold focus:outline-none"
+            >
+              <option>Jalan-Jalan</option>
+              <option>Kulineran</option>
+              <option>Momen Random</option>
+              <option>Kenangan Awal</option>
+            </select>
+
+            <textarea
+              rows={3}
+              value={memStory}
+              onChange={(e) => setMemStory(e.target.value)}
+              placeholder="Cerita di balik foto ini..."
+              className="w-full rounded-xl border border-blush bg-cream p-3 text-xs focus:outline-none"
+            />
+
+            <input
+              type="text"
+              value={memReasonNote}
+              onChange={(e) => setMemReasonNote(e.target.value)}
+              placeholder="Alasan manis di balik momen ini (muncul di belakang polaroid)"
+              className="w-full rounded-xl border border-blush bg-cream px-3 py-2 text-xs focus:outline-none"
+            />
+
+            <button
+              type="submit"
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-rose-400 py-2.5 text-xs font-bold text-white shadow hover:bg-rose-500"
+            >
+              <Plus className="h-4 w-4" />
+              Simpan Polaroid
+            </button>
+          </form>
+
+          {/* Daftar Polaroid */}
+          <div className="space-y-3 rounded-3xl border border-blush/60 bg-white p-6 shadow-note">
+            <h2 className="font-hand text-2xl font-bold text-cocoa">Daftar Foto Saat Ini</h2>
+            <div className="max-h-[540px] space-y-3 overflow-y-auto pr-1">
+              {memories.map((m) => (
+                <div
+                  key={m.id}
+                  className="flex items-center gap-3 rounded-2xl border border-stone-100 bg-cream p-2.5"
+                >
+                  <img
+                    src={m.imageUrl}
+                    alt={m.title}
+                    className="h-14 w-14 rounded-lg object-cover"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-xs font-bold text-cocoa">{m.title}</p>
+                    <p className="text-[11px] text-cocoaLight">
+                      {m.date} · {m.category}
+                    </p>
+                  </div>
+                  <button
+                    onClick={async () => {
+                      await deleteMemory(m.id);
+                      await onReload();
+                    }}
+                    className="rounded-full p-2 text-rose-400 hover:bg-rose-100"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 2: REASONS */}
+      {tab === 'reasons' && (
+        <div className="mt-6 grid gap-6 lg:grid-cols-2">
+          <form
+            onSubmit={handleAddReason}
+            className="space-y-3 rounded-3xl border border-blush/60 bg-white p-6 shadow-note"
+          >
+            <h2 className="font-hand text-2xl font-bold text-cocoa">+ Tambah Alasan Baru</h2>
+            <input
+              type="text"
+              value={reasonTitle}
+              onChange={(e) => setReasonTitle(e.target.value)}
+              placeholder="Judul alasan..."
+              className="w-full rounded-xl border border-blush bg-cream px-3 py-2 text-xs focus:outline-none"
+            />
+            <select
+              value={reasonCategory}
+              onChange={(e) => setReasonCategory(e.target.value)}
+              className="w-full rounded-xl border border-blush bg-cream px-3 py-2 text-xs font-semibold focus:outline-none"
+            >
+              <option>Hal Manis</option>
+              <option>Bikin Gemas</option>
+              <option>Bersyukur Ada Kamu</option>
+            </select>
+            <textarea
+              rows={4}
+              value={reasonDesc}
+              onChange={(e) => setReasonDesc(e.target.value)}
+              placeholder="Tulis penjelasan alasannya di sini..."
+              className="w-full rounded-xl border border-blush bg-cream p-3 text-xs focus:outline-none"
+            />
+            <button
+              type="submit"
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-rose-400 py-2.5 text-xs font-bold text-white"
+            >
+              <Plus className="h-4 w-4" />
+              Simpan Alasan
+            </button>
+          </form>
+
+          <div className="space-y-2.5 rounded-3xl border border-blush/60 bg-white p-6 shadow-note">
+            <h2 className="font-hand text-2xl font-bold text-cocoa">Daftar Alasan</h2>
+            {reasons.map((r) => (
+              <div
+                key={r.id}
+                className="flex items-start justify-between gap-2 rounded-2xl bg-cream p-3"
+              >
+                <div>
+                  <p className="text-xs font-bold text-cocoa">{r.title}</p>
+                  <p className="text-[11px] text-cocoaLight">{r.category}</p>
+                </div>
+                <button
+                  onClick={async () => {
+                    await deleteReason(r.id);
+                    await onReload();
+                  }}
+                  className="rounded-full p-1.5 text-rose-400 hover:bg-rose-100"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 3: VOUCHERS */}
+      {tab === 'vouchers' && (
+        <div className="mt-6 grid gap-6 lg:grid-cols-2">
+          <form
+            onSubmit={handleAddVoucher}
+            className="space-y-3 rounded-3xl border border-blush/60 bg-white p-6 shadow-note"
+          >
+            <h2 className="font-hand text-2xl font-bold text-cocoa">+ Tambah Voucher Kencan</h2>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={voucherEmoji}
+                onChange={(e) => setVoucherEmoji(e.target.value)}
+                className="w-16 rounded-xl border border-blush bg-cream px-3 py-2 text-center text-base"
+              />
+              <input
+                type="text"
+                value={voucherTitle}
+                onChange={(e) => setVoucherTitle(e.target.value)}
+                placeholder="Nama voucher..."
+                className="flex-1 rounded-xl border border-blush bg-cream px-3 py-2 text-xs"
+              />
+            </div>
+            <textarea
+              rows={3}
+              value={voucherDesc}
+              onChange={(e) => setVoucherDesc(e.target.value)}
+              placeholder="Syarat lucu / deskripsi voucher..."
+              className="w-full rounded-xl border border-blush bg-cream p-3 text-xs"
+            />
+            <button
+              type="submit"
+              className="w-full rounded-full bg-rose-400 py-2.5 text-xs font-bold text-white"
+            >
+              Simpan Voucher
+            </button>
+          </form>
+
+          <div className="space-y-2.5 rounded-3xl border border-blush/60 bg-white p-6 shadow-note">
+            <h2 className="font-hand text-2xl font-bold text-cocoa">Daftar Voucher</h2>
+            {vouchers.map((v) => (
+              <div
+                key={v.id}
+                className="flex items-center justify-between gap-2 rounded-2xl bg-cream p-3"
+              >
+                <div>
+                  <p className="text-xs font-bold text-cocoa">
+                    {v.emoji} {v.title}
+                  </p>
+                  <p className="text-[11px] text-cocoaLight">
+                    Status: {v.isClaimed ? 'Sudah diklaim ✅' : 'Belum diklaim'}
+                  </p>
+                </div>
+                <div className="flex items-center gap-1">
+                  {v.isClaimed && (
+                    <button
+                      onClick={async () => {
+                        await resetVoucher(v.id);
+                        await onReload();
+                      }}
+                      className="rounded-full p-1.5 text-amber-600 hover:bg-amber-100"
+                      title="Reset voucher agar bisa diklaim lagi"
+                    >
+                      <RotateCcw className="h-4 w-4" />
+                    </button>
+                  )}
+                  <button
+                    onClick={async () => {
+                      await deleteVoucher(v.id);
+                      await onReload();
+                    }}
+                    className="rounded-full p-1.5 text-rose-400 hover:bg-rose-100"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 4: NOTES */}
+      {tab === 'notes' && (
+        <div className="mt-6 rounded-3xl border border-blush/60 bg-white p-6 shadow-note">
+          <h2 className="font-hand text-2xl font-bold text-cocoa">
+            Sticky Notes dari Dinda & Kamu
+          </h2>
+          <div className="mt-4 space-y-2.5">
+            {notes.map((n) => (
+              <div
+                key={n.id}
+                className="flex items-start justify-between gap-3 rounded-2xl bg-cream p-3.5"
+              >
+                <div>
+                  <p className="text-xs font-bold text-cocoa">
+                    {n.mood} {n.sender}
+                  </p>
+                  <p className="mt-1 text-xs text-cocoaLight">{n.message}</p>
+                </div>
+                <button
+                  onClick={async () => {
+                    await deleteNote(n.id);
+                    await onReload();
+                  }}
+                  className="rounded-full p-1.5 text-rose-400 hover:bg-rose-100"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 5: SETTINGS */}
+      {tab === 'settings' && (
+        <form
+          onSubmit={handleSaveSettings}
+          className="mt-6 max-w-2xl space-y-4 rounded-3xl border border-blush/60 bg-white p-6 shadow-note"
+        >
+          <h2 className="font-hand text-2xl font-bold text-cocoa">
+            Atur Tanggal Jadian & Isi Surat Rahasia
+          </h2>
+          <div>
+            <label className="text-xs font-bold text-cocoaLight">Tanggal Jadian:</label>
+            <input
+              type="date"
+              value={annivInput}
+              onChange={(e) => setAnnivInput(e.target.value)}
+              className="mt-1 block rounded-xl border border-blush bg-cream px-3 py-2 text-xs font-bold"
+            />
+          </div>
+          <div>
+            <label className="text-xs font-bold text-cocoaLight">Salam Pembuka Surat:</label>
+            <input
+              type="text"
+              value={letterGreeting}
+              onChange={(e) => setLetterGreeting(e.target.value)}
+              className="mt-1 w-full rounded-xl border border-blush bg-cream px-3 py-2 text-xs"
+            />
+          </div>
+          <div>
+            <label className="text-xs font-bold text-cocoaLight">
+              Isi Surat (pisahkan paragraf dengan Enter 2x):
+            </label>
+            <textarea
+              rows={6}
+              value={letterBody}
+              onChange={(e) => setLetterBody(e.target.value)}
+              className="mt-1 w-full rounded-xl border border-blush bg-cream p-3 text-xs"
+            />
+          </div>
+          <div>
+            <label className="text-xs font-bold text-cocoaLight">Nama Pengirim:</label>
+            <input
+              type="text"
+              value={letterSignature}
+              onChange={(e) => setLetterSignature(e.target.value)}
+              className="mt-1 w-full rounded-xl border border-blush bg-cream px-3 py-2 text-xs"
+            />
+          </div>
+          <button
+            type="submit"
+            className="inline-flex items-center gap-2 rounded-full bg-rose-400 px-6 py-2.5 text-xs font-bold text-white"
+          >
+            <Save className="h-4 w-4" />
+            Simpan Perubahan
+          </button>
+        </form>
+      )}
+    </div>
+  );
+}
