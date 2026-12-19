@@ -100,7 +100,7 @@ export default function AdminPanel({
       setUnlocked(true);
       setPinError('');
     } else {
-      setPinError('PIN salah. Default PIN adalah 2707 (atau cek VITE_ADMIN_PIN di .env).');
+      setPinError('PIN salah. Silakan coba lagi.');
     }
   };
 
@@ -325,7 +325,7 @@ export default function AdminPanel({
               type="password"
               value={pinInput}
               onChange={(e) => setPinInput(e.target.value)}
-              placeholder="Masukkan PIN (default: 2707)"
+              placeholder="Masukkan PIN"
               className="w-full rounded-xl border border-blush bg-cream px-4 py-2.5 text-center text-sm font-bold tracking-widest focus:border-roseSoft focus:outline-none"
             />
             {pinError && <p className="text-xs font-semibold text-rose-500">{pinError}</p>}
