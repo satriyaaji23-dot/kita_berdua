@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   ArrowLeft,
@@ -38,6 +38,33 @@ import {
   updateVoucher,
 } from '../services/scrapbookService';
 
+const CUSTOM_CATEGORY_VALUE = '__custom__';
+
+const MEMORY_CATEGORY_PRESETS = [
+  'Jalan-Jalan',
+  'Kulineran',
+  'Momen Random',
+  'Kenangan Awal',
+  'Date Spesial',
+  'Anniversary',
+  'Ulang Tahun',
+  'Liburan & Traveling',
+  'Foto Studio / Estetik',
+  'Nongkrong & Kafe',
+  'Quality Time di Rumah',
+  'Momen Lucu & Candid',
+];
+
+const REASON_CATEGORY_PRESETS = [
+  'Hal Manis',
+  'Bikin Gemas',
+  'Bersyukur Ada Kamu',
+  'Perhatian Kecil',
+  'Sifat & Sikap Kamu',
+  'Kenangan Bareng',
+  'Harapan Kita',
+];
+
 export default function AdminPanel({
   reasons,
   memories,
@@ -58,6 +85,7 @@ export default function AdminPanel({
   const [memTitle, setMemTitle] = useState('');
   const [memDate, setMemDate] = useState('');
   const [memCategory, setMemCategory] = useState('Jalan-Jalan');
+  const [memCustomCategory, setMemCustomCategory] = useState('');
   const [memStory, setMemStory] = useState('');
   const [memReasonNote, setMemReasonNote] = useState('');
   const [memImageUrl, setMemImageUrl] = useState('');
@@ -68,6 +96,17 @@ export default function AdminPanel({
   const [reasonTitle, setReasonTitle] = useState('');
   const [reasonDesc, setReasonDesc] = useState('');
   const [reasonCategory, setReasonCategory] = useState('Hal Manis');
+  const [reasonCustomCategory, setReasonCustomCategory] = useState('');
+
+  const memoryCategoryOptions = useMemo(() => {
+    const saved = memories.map((m) => m.category).filter(Boolean);
+    return Array.from(new Set([...MEMORY_CATEGORY_PRESETS, ...saved]));
+  }, [memories]);
+
+  const reasonCategoryOptions = useMemo(() => {
+    const saved = reasons.map((r) => r.category).filter(Boolean);
+    return Array.from(new Set([...REASON_CATEGORY_PRESETS, ...saved]));
+  }, [reasons]);
 
   // Form Voucher
   const [editingVoucherId, setEditingVoucherId] = useState(null);
@@ -135,6 +174,7 @@ export default function AdminPanel({
     setMemTitle(m.title || '');
     setMemDate(m.date || '');
     setMemCategory(m.category || 'Jalan-Jalan');
+    setMemCustomCategory('');
     setMemStory(m.story || '');
     setMemReasonNote(m.reasonNote || '');
     setMemImageUrl(m.imageUrl || '');
@@ -146,6 +186,7 @@ export default function AdminPanel({
     setMemTitle('');
     setMemDate('');
     setMemCategory('Jalan-Jalan');
+    setMemCustomCategory('');
     setMemStory('');
     setMemReasonNote('');
     setMemImageUrl('');
@@ -156,6 +197,7 @@ export default function AdminPanel({
     setReasonTitle(r.title || '');
     setReasonDesc(r.description || '');
     setReasonCategory(r.category || 'Hal Manis');
+    setReasonCustomCategory('');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -164,6 +206,7 @@ export default function AdminPanel({
     setReasonTitle('');
     setReasonDesc('');
     setReasonCategory('Hal Manis');
+    setReasonCustomCategory('');
   };
 
   const handleStartEditVoucher = (v) => {
@@ -187,11 +230,17 @@ export default function AdminPanel({
       showToast('err', 'Judul dan Foto (Cloudinary / Link) wajib diisi.');
       return;
     }
+    const finalCategory =
+      memCategory === CUSTOM_CATEGORY_VALUE ? memCustomCategory.trim() : memCategory;
+    if (!finalCategory) {
+      showToast('err', 'Tulis nama kategori custom terlebih dahulu.');
+      return;
+    }
     try {
       const payload = {
         title: memTitle.trim(),
         date: memDate.trim() || 'Momen Spesial',
-        category: memCategory,
+        category: finalCategory,
         story: memStory.trim() || 'Momen indah kita berdua.',
         reasonNote: memReasonNote.trim(),
         imageUrl: convertGoogleDriveLink(memImageUrl),
@@ -220,11 +269,17 @@ export default function AdminPanel({
   const handleAddReason = async (e) => {
     e.preventDefault();
     if (!reasonTitle.trim() || !reasonDesc.trim()) return;
+    const finalCategory =
+      reasonCategory === CUSTOM_CATEGORY_VALUE ? reasonCustomCategory.trim() : reasonCategory;
+    if (!finalCategory) {
+      showToast('err', 'Tulis nama kategori custom terlebih dahulu.');
+      return;
+    }
     try {
       const payload = {
         title: reasonTitle.trim(),
         description: reasonDesc.trim(),
-        category: reasonCategory,
+        category: finalCategory,
       };
       if (editingReasonId) {
         await updateReason(editingReasonId, payload);
@@ -541,16 +596,31 @@ export default function AdminPanel({
               />
             </div>
 
-            <select
-              value={memCategory}
-              onChange={(e) => setMemCategory(e.target.value)}
-              className="w-full rounded-xl border border-blush bg-cream px-3 py-2 text-xs font-semibold focus:outline-none"
-            >
-              <option>Jalan-Jalan</option>
-              <option>Kulineran</option>
-              <option>Momen Random</option>
-              <option>Kenangan Awal</option>
-            </select>
+            <div className="space-y-2">
+              <select
+                value={memCategory}
+                onChange={(e) => setMemCategory(e.target.value)}
+                className="w-full rounded-xl border border-blush bg-cream px-3 py-2 text-xs font-semibold focus:outline-none"
+              >
+                {memoryCategoryOptions.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+                <option value={CUSTOM_CATEGORY_VALUE}>
+                  + Kategori Custom (tulis sendiri)...
+                </option>
+              </select>
+              {memCategory === CUSTOM_CATEGORY_VALUE && (
+                <input
+                  type="text"
+                  value={memCustomCategory}
+                  onChange={(e) => setMemCustomCategory(e.target.value)}
+                  placeholder="Tulis nama kategori custom (misal: Konser, Wisuda, Pantai)"
+                  className="w-full rounded-xl border border-roseSoft bg-white px-3 py-2 text-xs font-semibold focus:border-rose-400 focus:outline-none"
+                />
+              )}
+            </div>
 
             <textarea
               rows={3}
@@ -695,15 +765,31 @@ export default function AdminPanel({
               placeholder="Judul alasan..."
               className="w-full rounded-xl border border-blush bg-cream px-3 py-2 text-xs focus:outline-none"
             />
-            <select
-              value={reasonCategory}
-              onChange={(e) => setReasonCategory(e.target.value)}
-              className="w-full rounded-xl border border-blush bg-cream px-3 py-2 text-xs font-semibold focus:outline-none"
-            >
-              <option>Hal Manis</option>
-              <option>Bikin Gemas</option>
-              <option>Bersyukur Ada Kamu</option>
-            </select>
+            <div className="space-y-2">
+              <select
+                value={reasonCategory}
+                onChange={(e) => setReasonCategory(e.target.value)}
+                className="w-full rounded-xl border border-blush bg-cream px-3 py-2 text-xs font-semibold focus:outline-none"
+              >
+                {reasonCategoryOptions.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+                <option value={CUSTOM_CATEGORY_VALUE}>
+                  + Kategori Custom (tulis sendiri)...
+                </option>
+              </select>
+              {reasonCategory === CUSTOM_CATEGORY_VALUE && (
+                <input
+                  type="text"
+                  value={reasonCustomCategory}
+                  onChange={(e) => setReasonCustomCategory(e.target.value)}
+                  placeholder="Tulis kategori alasan custom (misal: Support System, Momen Lucu)"
+                  className="w-full rounded-xl border border-roseSoft bg-white px-3 py-2 text-xs font-semibold focus:border-rose-400 focus:outline-none"
+                />
+              )}
+            </div>
             <textarea
               rows={4}
               value={reasonDesc}

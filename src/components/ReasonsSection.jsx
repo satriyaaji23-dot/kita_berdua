@@ -3,11 +3,14 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Heart, Shuffle, Sparkles } from 'lucide-react';
 import { fireLoveConfetti } from '../utils/confetti';
 
-const CATEGORIES = ['Semua', 'Hal Manis', 'Bikin Gemas', 'Bersyukur Ada Kamu'];
-
 export default function ReasonsSection({ reasons, onToggleFavorite }) {
   const [activeCategory, setActiveCategory] = useState('Semua');
   const [spotlightReason, setSpotlightReason] = useState(null);
+
+  const categories = useMemo(() => {
+    const unique = Array.from(new Set(reasons.map((r) => r.category).filter(Boolean)));
+    return ['Semua', ...unique];
+  }, [reasons]);
 
   const filteredReasons = useMemo(() => {
     if (activeCategory === 'Semua') return reasons;
@@ -42,7 +45,7 @@ export default function ReasonsSection({ reasons, onToggleFavorite }) {
 
         {/* Filter + Tombol Surprise */}
         <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
-          {CATEGORIES.map((cat) => (
+          {categories.map((cat) => (
             <button
               key={cat}
               onClick={() => setActiveCategory(cat)}
