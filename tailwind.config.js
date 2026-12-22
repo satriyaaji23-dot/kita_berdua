@@ -21,6 +21,7 @@ export default {
       boxShadow: {
         polaroid: '0 10px 25px -5px rgba(61, 53, 53, 0.14), 0 4px 10px -4px rgba(61, 53, 53, 0.08)',
         note: '4px 6px 15px rgba(61, 53, 53, 0.10)',
+        book: '0 22px 45px -12px rgba(61, 53, 53, 0.22), 0 8px 18px -6px rgba(61, 53, 53, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.7)',
       },
     },
   },

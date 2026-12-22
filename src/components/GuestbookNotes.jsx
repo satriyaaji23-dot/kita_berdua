@@ -105,41 +105,62 @@ export default function GuestbookNotes({ notes, onAddNote }) {
         </div>
       </form>
 
-      {/* Papan Kumpulan Sticky Notes */}
-      <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {notes.map((note, idx) => (
-          <motion.div
-            key={note.id}
-            initial={{ opacity: 0, scale: 0.9 }}
-            whileInView={{ opacity: 1, scale: 1 }}
-            viewport={{ once: true }}
-            whileHover={{ rotate: 0, y: -4 }}
-            className={`relative min-w-0 rounded-xl p-5 shadow-note ${note.color || 'bg-amber-100'} ${
-              idx % 2 === 0 ? '-rotate-1' : 'rotate-1'
-            }`}
-          >
-            {/* Pin merah lucu di atas */}
-            <div className="mx-auto -mt-7 mb-3 h-4 w-4 rounded-full bg-rose-400 shadow ring-2 ring-white" />
-            <div className="flex items-center justify-between gap-2">
-              <span className="min-w-0 break-words font-hand text-2xl font-bold text-cocoa">
-                {note.sender}
-              </span>
-              <span className="shrink-0 text-xl">{note.mood || '💖'}</span>
+      {/* Papan Gabus Kumpulan Sticky Notes */}
+      <div className="mt-10 rounded-3xl border-[6px] border-amber-800/45 bg-amber-900/15 p-1.5 shadow-polaroid sm:border-[8px] sm:p-2">
+        <div className="cork-surface relative rounded-[18px] border border-amber-900/20 p-4 sm:p-7">
+          {/* Paku hiasan sudut papan */}
+          <span className="pointer-events-none absolute left-3 top-3 h-3 w-3 rounded-full bg-amber-700/70 shadow-sm ring-1 ring-white/60" />
+          <span className="pointer-events-none absolute right-3 top-3 h-3 w-3 rounded-full bg-amber-700/70 shadow-sm ring-1 ring-white/60" />
+          <span className="pointer-events-none absolute bottom-3 left-3 h-3 w-3 rounded-full bg-amber-700/70 shadow-sm ring-1 ring-white/60" />
+          <span className="pointer-events-none absolute bottom-3 right-3 h-3 w-3 rounded-full bg-amber-700/70 shadow-sm ring-1 ring-white/60" />
+
+          {notes.length > 0 ? (
+            <div className="grid gap-6 py-2 sm:grid-cols-2 lg:grid-cols-3">
+              {notes.map((note, idx) => (
+                <motion.div
+                  key={note.id}
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  whileInView={{ opacity: 1, scale: 1 }}
+                  viewport={{ once: true }}
+                  whileHover={{ rotate: 0, y: -4 }}
+                  className={`relative min-w-0 rounded-xl p-5 shadow-note ${note.color || 'bg-amber-100'} ${
+                    idx % 2 === 0 ? '-rotate-1' : 'rotate-1'
+                  }`}
+                >
+                  {/* Pin merah lucu di atas */}
+                  <div className="mx-auto -mt-7 mb-3 h-4 w-4 rounded-full bg-rose-400 shadow ring-2 ring-white" />
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="min-w-0 break-words font-hand text-2xl font-bold text-cocoa">
+                      {note.sender}
+                    </span>
+                    <span className="shrink-0 text-xl">{note.mood || '💖'}</span>
+                  </div>
+                  <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-cocoa">
+                    {note.message}
+                  </p>
+                  <p className="mt-4 text-[11px] font-semibold text-cocoaLight/80">
+                    {note.createdAt
+                      ? new Date(note.createdAt).toLocaleDateString('id-ID', {
+                          day: 'numeric',
+                          month: 'short',
+                          year: 'numeric',
+                        })
+                      : ''}
+                  </p>
+                </motion.div>
+              ))}
             </div>
-            <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-cocoa">
-              {note.message}
-            </p>
-            <p className="mt-4 text-[11px] font-semibold text-cocoaLight/80">
-              {note.createdAt
-                ? new Date(note.createdAt).toLocaleDateString('id-ID', {
-                    day: 'numeric',
-                    month: 'short',
-                    year: 'numeric',
-                  })
-                : ''}
-            </p>
-          </motion.div>
-        ))}
+          ) : (
+            <div className="py-10 text-center">
+              <p className="font-hand text-3xl font-bold text-cocoa">
+                Belum ada catatan di papan ini 📌
+              </p>
+              <p className="mt-1 text-xs font-semibold text-cocoa/75">
+                Jadilah yang pertama menempel sticky note manis di atas!
+              </p>
+            </div>
+          )}
+        </div>
       </div>
     </section>
   );
