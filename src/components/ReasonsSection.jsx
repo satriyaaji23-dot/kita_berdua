@@ -36,7 +36,7 @@ export default function ReasonsSection({ reasons, onToggleFavorite }) {
           <Sparkles className="h-3.5 w-3.5 text-rose-500" />
           Reason Why I Love You
         </span>
-        <h2 className="mt-2 font-hand text-4xl font-bold text-cocoa sm:text-5xl">
+        <h2 className="mt-2 font-hand text-3xl font-bold text-cocoa sm:text-5xl">
           Alasan Kenapa Aku Sayang Kamu, Dinda
         </h2>
         <p className="mx-auto mt-2 max-w-xl text-sm text-cocoaLight">
@@ -77,15 +77,15 @@ export default function ReasonsSection({ reasons, onToggleFavorite }) {
             initial={{ opacity: 0, scale: 0.92, y: -10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.92, y: -10 }}
-            className="mx-auto mt-7 max-w-xl rounded-3xl border-2 border-roseSoft bg-gradient-to-br from-white to-blush/20 p-6 text-center shadow-polaroid"
+            className="mx-auto mt-7 max-w-xl rounded-3xl border-2 border-roseSoft bg-gradient-to-br from-white to-blush/20 p-5 text-center shadow-polaroid sm:p-6"
           >
             <p className="text-xs font-bold uppercase tracking-widest text-rose-500">
               ✨ Alasan Kejutan Untukmu Hari Ini ✨
             </p>
-            <h3 className="mt-2 font-hand text-3xl font-bold text-cocoa">
+            <h3 className="mt-2 break-words font-hand text-2xl font-bold text-cocoa sm:text-3xl">
               {spotlightReason.title}
             </h3>
-            <p className="mt-2 text-sm leading-relaxed text-cocoaLight">
+            <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-cocoaLight">
               &ldquo;{spotlightReason.description}&rdquo;
             </p>
             <button
@@ -111,7 +111,7 @@ export default function ReasonsSection({ reasons, onToggleFavorite }) {
               exit={{ opacity: 0, scale: 0.9 }}
               viewport={{ once: true, amount: 0.2 }}
               transition={{ duration: 0.35 }}
-              className="relative flex flex-col justify-between rounded-2xl border border-amber-200/80 bg-paper p-5 pt-7 shadow-note"
+              className="relative flex min-w-0 flex-col justify-between rounded-2xl border border-amber-200/80 bg-paper p-5 pt-7 shadow-note"
             >
               {/* Washi tape */}
               <div
@@ -120,9 +120,9 @@ export default function ReasonsSection({ reasons, onToggleFavorite }) {
                 } ${idx % 2 === 0 ? '-rotate-2' : 'rotate-2'}`}
               />
 
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-cocoaLight shadow-sm">
+              <div className="min-w-0">
+                <div className="flex min-w-0 items-center justify-between gap-2">
+                  <span className="max-w-[calc(100%-2.5rem)] truncate rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-cocoaLight shadow-sm">
                     #{idx + 1} · {reason.category}
                   </span>
                   <motion.button
@@ -131,7 +131,7 @@ export default function ReasonsSection({ reasons, onToggleFavorite }) {
                       if (!reason.isFavorited) fireLoveConfetti();
                       onToggleFavorite(reason.id, !reason.isFavorited);
                     }}
-                    className="rounded-full p-1.5 transition hover:bg-blush/30"
+                    className="shrink-0 rounded-full p-1.5 transition hover:bg-blush/30"
                     title="Tandai alasan favorit"
                   >
                     <Heart
@@ -144,10 +144,10 @@ export default function ReasonsSection({ reasons, onToggleFavorite }) {
                   </motion.button>
                 </div>
 
-                <h3 className="mt-3 font-hand text-2xl font-bold leading-snug text-cocoa">
+                <h3 className="mt-3 break-words font-hand text-xl font-bold leading-snug text-cocoa sm:text-2xl">
                   {reason.title}
                 </h3>
-                <p className="notebook-lines mt-2 text-sm text-cocoaLight">
+                <p className="notebook-lines mt-2 whitespace-pre-wrap break-words text-sm text-cocoaLight">
                   {reason.description}
                 </p>
               </div>

@@ -6,6 +6,7 @@
   html {
     scroll-behavior: smooth;
     font-family: 'Quicksand', sans-serif;
+    overflow-x: clip;
   }
 
   body {
@@ -13,7 +14,7 @@
     background-image: radial-gradient(#E8D9C5 1.15px, transparent 1.15px);
     background-size: 24px 24px;
     color: #3D3535;
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 }
 

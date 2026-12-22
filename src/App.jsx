@@ -96,7 +96,7 @@ export default function App() {
 
   if (isAdminRoute) {
     return (
-      <div className="relative min-h-screen">
+      <div className="relative min-h-screen overflow-x-clip">
         <FloatingDoodles />
         <AdminPanel
           reasons={reasons}
@@ -112,7 +112,7 @@ export default function App() {
   }
 
   return (
-    <div className="relative min-h-screen pb-16">
+    <div className="relative min-h-screen overflow-x-clip pb-24">
       <FloatingDoodles />
       <MusicPlayer />
 
@@ -128,25 +128,25 @@ export default function App() {
             className="relative z-10"
           >
             {/* Navbar Ringkas Melayang */}
-            <header className="sticky top-3 z-30 mx-auto max-w-2xl px-4">
-              <nav className="flex items-center justify-between rounded-full border border-blush/70 bg-white/90 px-4 py-2.5 shadow-note backdrop-blur-md">
-                <span className="font-hand text-2xl font-bold text-rose-500">
+            <header className="sticky top-2.5 z-30 mx-auto max-w-2xl px-3 sm:top-3 sm:px-4">
+              <nav className="flex items-center justify-between gap-2 rounded-full border border-blush/70 bg-white/90 px-3 py-2 shadow-note backdrop-blur-md sm:px-4 sm:py-2.5">
+                <span className="shrink-0 whitespace-nowrap font-hand text-xl font-bold text-rose-500 sm:text-2xl">
                   Untuk Dinda 💖
                 </span>
-                <div className="flex items-center gap-3 text-xs font-bold text-cocoaLight sm:gap-5">
-                  <a href="#reasons" className="hover:text-rose-500">
+                <div className="flex min-w-0 items-center gap-2 text-[11px] font-bold text-cocoaLight sm:gap-5 sm:text-xs">
+                  <a href="#reasons" className="whitespace-nowrap hover:text-rose-500">
                     Alasan
                   </a>
-                  <a href="#gallery" className="hover:text-rose-500">
+                  <a href="#gallery" className="whitespace-nowrap hover:text-rose-500">
                     Polaroid
                   </a>
-                  <a href="#letter" className="hover:text-rose-500">
+                  <a href="#letter" className="whitespace-nowrap hover:text-rose-500">
                     Surat
                   </a>
-                  <a href="#vouchers" className="hover:text-rose-500">
+                  <a href="#vouchers" className="whitespace-nowrap hover:text-rose-500">
                     Voucher
                   </a>
-                  <a href="#notes" className="hidden hover:text-rose-500 sm:inline">
+                  <a href="#notes" className="hidden whitespace-nowrap hover:text-rose-500 sm:inline">
                     Notes
                   </a>
                 </div>
@@ -164,11 +164,11 @@ export default function App() {
                   <Sparkles className="h-3.5 w-3.5 text-rose-500" />
                   Reason Why Do You Love Me?
                 </span>
-                <h1 className="mt-3 font-hand text-5xl font-bold leading-tight text-cocoa sm:text-6xl">
+                <h1 className="mt-3 break-words font-hand text-4xl font-bold leading-tight text-cocoa sm:text-6xl">
                   Digital Scrapbook untuk{' '}
                   <span className="text-rose-500">{SCRAPBOOK_CONFIG.partnerName}</span>
                 </h1>
-                <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-cocoaLight sm:text-base">
+                <p className="mx-auto mt-3 max-w-xl break-words text-sm leading-relaxed text-cocoaLight sm:text-base">
                   {SCRAPBOOK_CONFIG.heroSubtitle}
                 </p>
               </motion.div>
@@ -204,7 +204,7 @@ export default function App() {
             {/* Footer */}
             <footer className="mx-auto mt-10 max-w-4xl px-4 text-center">
               <div className="border-t border-dashed border-blush pt-6">
-                <p className="inline-flex items-center gap-1.5 font-hand text-2xl font-bold text-cocoa">
+                <p className="inline-flex flex-wrap items-center justify-center gap-1.5 font-hand text-xl font-bold text-cocoa sm:text-2xl">
                   Dibuat dengan penuh{' '}
                   <Heart className="h-4 w-4 fill-rose-500 text-rose-500" /> untuk{' '}
                   {SCRAPBOOK_CONFIG.partnerName}

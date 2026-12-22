@@ -44,7 +44,7 @@ export default function GuestbookNotes({ notes, onAddNote }) {
           <StickyNote className="h-3.5 w-3.5" />
           Papan Sticky Notes Kita
         </span>
-        <h2 className="mt-2 font-hand text-4xl font-bold text-cocoa sm:text-5xl">
+        <h2 className="mt-2 font-hand text-3xl font-bold text-cocoa sm:text-5xl">
           Tulis Pesan atau Request Date di Sini! 📌
         </h2>
         <p className="mx-auto mt-2 max-w-lg text-sm text-cocoaLight">
@@ -67,7 +67,7 @@ export default function GuestbookNotes({ notes, onAddNote }) {
               className="w-32 rounded-full border border-blush/80 bg-cream px-3 py-1 text-xs font-bold text-cocoa focus:border-roseSoft focus:outline-none"
             />
           </div>
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             {MOODS.map((m) => (
               <button
                 type="button"
@@ -114,17 +114,21 @@ export default function GuestbookNotes({ notes, onAddNote }) {
             whileInView={{ opacity: 1, scale: 1 }}
             viewport={{ once: true }}
             whileHover={{ rotate: 0, y: -4 }}
-            className={`relative rounded-xl p-5 shadow-note ${note.color || 'bg-amber-100'} ${
+            className={`relative min-w-0 rounded-xl p-5 shadow-note ${note.color || 'bg-amber-100'} ${
               idx % 2 === 0 ? '-rotate-1' : 'rotate-1'
             }`}
           >
             {/* Pin merah lucu di atas */}
             <div className="mx-auto -mt-7 mb-3 h-4 w-4 rounded-full bg-rose-400 shadow ring-2 ring-white" />
-            <div className="flex items-center justify-between">
-              <span className="font-hand text-2xl font-bold text-cocoa">{note.sender}</span>
-              <span className="text-xl">{note.mood || '💖'}</span>
+            <div className="flex items-center justify-between gap-2">
+              <span className="min-w-0 break-words font-hand text-2xl font-bold text-cocoa">
+                {note.sender}
+              </span>
+              <span className="shrink-0 text-xl">{note.mood || '💖'}</span>
             </div>
-            <p className="mt-2 text-sm leading-relaxed text-cocoa">{note.message}</p>
+            <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-cocoa">
+              {note.message}
+            </p>
             <p className="mt-4 text-[11px] font-semibold text-cocoaLight/80">
               {note.createdAt
                 ? new Date(note.createdAt).toLocaleDateString('id-ID', {

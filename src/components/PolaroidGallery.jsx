@@ -30,7 +30,7 @@ export default function PolaroidGallery({ memories, onLikeMemory }) {
           <Camera className="h-3.5 w-3.5 text-cocoa" />
           Galeri Polaroid Kita
         </span>
-        <h2 className="mt-2 font-hand text-4xl font-bold text-cocoa sm:text-5xl">
+        <h2 className="mt-2 font-hand text-3xl font-bold text-cocoa sm:text-5xl">
           Kumpulan Momen & Kegiatan Kita Berdua
         </h2>
         <p className="mx-auto mt-2 max-w-xl text-sm text-cocoaLight">
@@ -43,7 +43,7 @@ export default function PolaroidGallery({ memories, onLikeMemory }) {
             <button
               key={cat}
               onClick={() => setSelectedCategory(cat)}
-              className={`rounded-full px-4 py-2 text-xs font-bold transition ${
+              className={`max-w-full break-words rounded-full px-4 py-2 text-xs font-bold transition ${
                 selectedCategory === cat
                   ? 'bg-cocoa text-cream shadow-md'
                   : 'border border-peach bg-white text-cocoaLight hover:bg-peach/35'
@@ -97,11 +97,15 @@ export default function PolaroidGallery({ memories, onLikeMemory }) {
                 className="max-h-[65vh] w-full rounded-lg object-contain bg-stone-50"
               />
               <div className="mt-3 px-1">
-                <h3 className="font-hand text-3xl font-bold text-cocoa">
+                <h3 className="break-words font-hand text-2xl font-bold text-cocoa sm:text-3xl">
                   {zoomedMemory.title}
                 </h3>
-                <p className="text-xs font-bold text-rose-400">{zoomedMemory.date}</p>
-                <p className="mt-2 text-sm text-cocoaLight">{zoomedMemory.story}</p>
+                <p className="break-words text-xs font-bold text-rose-400">
+                  {zoomedMemory.date}
+                </p>
+                <p className="mt-2 whitespace-pre-wrap break-words text-sm text-cocoaLight">
+                  {zoomedMemory.story}
+                </p>
               </div>
             </motion.div>
           </motion.div>

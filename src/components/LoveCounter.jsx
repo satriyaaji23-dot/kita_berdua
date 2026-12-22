@@ -47,15 +47,15 @@ export default function LoveCounter({ anniversaryDate }) {
       transition={{ duration: 0.6 }}
       className="mx-auto max-w-3xl px-4 py-8"
     >
-      <div className="relative rounded-3xl border-2 border-dashed border-roseSoft/55 bg-white/90 p-6 text-center shadow-note backdrop-blur-sm sm:p-8">
-        <div className="washi-tape mx-auto -mt-10 mb-3 h-6 w-28 rotate-1 bg-peach/90" />
+      <div className="relative rounded-3xl border-2 border-dashed border-roseSoft/55 bg-white/90 p-5 text-center shadow-note backdrop-blur-sm sm:p-8">
+        <div className="washi-tape mx-auto -mt-8 mb-3 h-6 w-28 rotate-1 bg-peach/90 sm:-mt-10" />
         <div className="inline-flex items-center gap-2 text-rose-500">
           <CalendarHeart className="h-5 w-5" />
           <span className="text-xs font-bold uppercase tracking-widest">
             Waktu Kita Bersama
           </span>
         </div>
-        <h2 className="mt-1 font-hand text-3xl font-bold text-cocoa sm:text-4xl">
+        <h2 className="mt-1 break-words font-hand text-2xl font-bold text-cocoa sm:text-4xl">
           Sudah sejauh ini kita jalan bareng ✨
         </h2>
         <p className="mt-1 text-xs font-medium text-cocoaLight">
@@ -68,7 +68,7 @@ export default function LoveCounter({ anniversaryDate }) {
               key={b.label}
               className={`rounded-2xl ${b.bg} px-3 py-4 shadow-sm transition-transform hover:-translate-y-1`}
             >
-              <div className="font-hand text-4xl font-bold text-cocoa sm:text-5xl">
+              <div className="tabular-nums font-hand text-3xl font-bold text-cocoa sm:text-5xl">
                 {String(b.value).padStart(2, '0')}
               </div>
               <div className="mt-0.5 text-xs font-bold uppercase tracking-wider text-cocoaLight">

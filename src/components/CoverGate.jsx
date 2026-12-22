@@ -18,8 +18,8 @@ export default function CoverGate({ onOpen }) {
   const [dodgeCount, setDodgeCount] = useState(0);
 
   const dodgeButton = () => {
-    const maxX = window.innerWidth < 500 ? 95 : 170;
-    const maxY = window.innerWidth < 500 ? 80 : 110;
+    const maxX = window.innerWidth < 500 ? 55 : 150;
+    const maxY = window.innerWidth < 500 ? 40 : 95;
     const randomX = Math.floor((Math.random() - 0.5) * 2 * maxX);
     const randomY = Math.floor((Math.random() - 0.5) * 2 * maxY);
     setNoPos({ x: randomX, y: randomY });
@@ -44,10 +44,10 @@ export default function CoverGate({ onOpen }) {
         initial={{ y: 30, opacity: 0, rotate: -1.5 }}
         animate={{ y: 0, opacity: 1, rotate: 0 }}
         transition={{ type: 'spring', stiffness: 110, damping: 14 }}
-        className="relative w-full max-w-lg rounded-3xl border-2 border-blush/70 bg-paper p-7 text-center shadow-polaroid sm:p-10"
+        className="relative w-full max-w-lg rounded-3xl border-2 border-blush/70 bg-paper p-5 text-center shadow-polaroid sm:p-10"
       >
         {/* Washi tape hiasan atas */}
-        <div className="washi-tape mx-auto -mt-11 mb-5 h-7 w-36 -rotate-2 bg-blush/90" />
+        <div className="washi-tape mx-auto -mt-9 mb-5 h-7 w-36 -rotate-2 bg-blush/90 sm:-mt-11" />
 
         {/* Stiker karakter lucu memantul */}
         <motion.div
@@ -63,16 +63,16 @@ export default function CoverGate({ onOpen }) {
           Digital Scrapbook Spesial
         </div>
 
-        <h1 className="font-hand text-4xl font-bold leading-tight text-cocoa sm:text-5xl">
+        <h1 className="break-words font-hand text-3xl font-bold leading-tight text-cocoa sm:text-5xl">
           Hai, {SCRAPBOOK_CONFIG.partnerName}!
         </h1>
 
-        <p className="mx-auto mt-3 max-w-md text-sm font-medium leading-relaxed text-cocoaLight sm:text-base">
+        <p className="mx-auto mt-3 max-w-md break-words text-sm font-medium leading-relaxed text-cocoaLight sm:text-base">
           Aku punya buku kenangan kecil buat kamu. Sebelum dibuka, jawab jujur dulu yaa...
         </p>
 
         <div className="my-6 rounded-2xl border border-dashed border-roseSoft/60 bg-white/85 px-4 py-4">
-          <p className="font-hand text-2xl font-bold text-rose-500 sm:text-3xl">
+          <p className="break-words font-hand text-xl font-bold text-rose-500 sm:text-3xl">
             &ldquo;Mau tahu nggak alasan kenapa aku sayang banget sama kamu?&rdquo;
           </p>
         </div>
